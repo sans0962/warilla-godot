@@ -1,0 +1,42 @@
+name: Build Quest APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      GODOT: 4.6-stable
+      GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/game/debug.keystore
+      GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+      GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          wget -q $base/Godot_v${GODOT}_linux.x86_64.zip $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip
+          mv Godot_v${GODOT}_linux.x86_64 godot
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
+          unzip -q Godot_v${GODOT}_export_templates.tpz
+          mv templates ~/.local/share/godot/export_templates/4.6.stable
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.6.tres
+      - name: Unpack game and Quest plugin
+        run: |
+          unzip -q warilla-godot.zip -d game
+          wget -q https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.1.0-stable/godotopenxrvendorsaddon.zip
+          unzip -q godotopenxrvendorsaddon.zip -d vendors
+          mkdir -p game/addons
+          cp -r "$(find vendors -type d -name godotopenxrvendors | head -1)" game/addons/
+      - name: Build APK
+        run: |
+          ./godot --headless --path game --import
+          ./godot --headless --path game --install-android-build-template --export-debug Quest "$PWD/warilla.apk"
+          test -f warilla.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warilla-apk
+          path: warilla.apk
