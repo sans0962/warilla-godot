@@ -27,6 +27,7 @@ jobs:
       - name: Unpack game and Quest plugin
         run: |
           unzip -q warilla-godot.zip -d game
+          if [ -f map.tscn ]; then cp map.tscn game/; fi
           wget -q https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.1.0-stable/godotopenxrvendorsaddon.zip
           unzip -q godotopenxrvendorsaddon.zip -d vendors
           mkdir -p game/addons
