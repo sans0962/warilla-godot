@@ -32,6 +32,12 @@ jobs:
           unzip -q godotopenxrvendorsaddon.zip -d vendors
           mkdir -p game/addons
           cp -r "$(find vendors -type d -name godotopenxrvendors | head -1)" game/addons/
+      - name: Unpack the barracks model
+        run: |
+          mkdir undraco && cp game/undraco.mjs undraco/
+          (cd undraco && npm install --silent @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 draco3dgltf@1.5.7)
+          node undraco/undraco.mjs game/door.draco game/barracks_model.glb
+          rm game/door.draco game/undraco.mjs
       - name: Build APK
         run: |
           ./godot --headless --path game --import
